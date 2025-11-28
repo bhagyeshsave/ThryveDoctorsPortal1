@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { QrCode, Link2, Camera, Loader2, AlertCircle } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { QrCode, Link2, Camera, Loader2, AlertCircle, Upload, X, CameraOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { mockPatients, getPatientByQRCode } from "@/lib/mockData";
 import type { Patient } from "@shared/schema";
+import { Html5Qrcode, Html5QrcodeScannerState } from "html5-qrcode";
 
 interface PatientAccessProps {
   onPatientLoaded: (patient: Patient) => void;
@@ -16,19 +17,176 @@ export function PatientAccess({ onPatientLoaded }: PatientAccessProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [scannerInitialized, setScannerInitialized] = useState(false);
+  
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scannerContainerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleQRScan = () => {
-    setMode("qr");
-    setIsScanning(true);
-    setError(null);
+  const processQRCode = useCallback((decodedText: string) => {
+    // Try to find patient by QR code data
+    let patient: Patient | undefined;
     
-    // Simulate QR scanning delay
-    setTimeout(() => {
-      setIsScanning(false);
-      // Simulate successful scan with first patient
-      const patient = mockPatients[0];
+    // Check for THRYVE format
+    if (decodedText.startsWith("THRYVE:")) {
+      patient = getPatientByQRCode(decodedText);
+    }
+    
+    // Check for patient ID format
+    if (!patient) {
+      const patientIdMatch = decodedText.match(/PAT\d{3}/i);
+      if (patientIdMatch) {
+        patient = mockPatients.find(p => p.id.toLowerCase() === patientIdMatch[0].toLowerCase());
+      }
+    }
+    
+    // Check if it's just a raw patient ID
+    if (!patient) {
+      patient = mockPatients.find(p => p.id.toLowerCase() === decodedText.toLowerCase());
+    }
+
+    if (patient) {
+      stopScanner();
       onPatientLoaded(patient);
-    }, 2500);
+    } else {
+      setError(`Invalid QR code: ${decodedText}. Patient not found.`);
+    }
+  }, [onPatientLoaded]);
+
+  const stopScanner = useCallback(async () => {
+    if (scannerRef.current) {
+      try {
+        const state = scannerRef.current.getState();
+        if (state === Html5QrcodeScannerState.SCANNING) {
+          await scannerRef.current.stop();
+        }
+      } catch (err) {
+        console.warn("Error stopping scanner:", err);
+      }
+    }
+    setIsScanning(false);
+    setScannerInitialized(false);
+  }, []);
+
+  const startScanner = useCallback(async () => {
+    if (!scannerContainerRef.current) return;
+    
+    setCameraError(null);
+    setError(null);
+    setIsScanning(true);
+
+    try {
+      // Create scanner instance if it doesn't exist
+      if (!scannerRef.current) {
+        scannerRef.current = new Html5Qrcode("qr-reader");
+      }
+
+      // Check if already scanning
+      const state = scannerRef.current.getState();
+      if (state === Html5QrcodeScannerState.SCANNING) {
+        return;
+      }
+
+      // Get available cameras
+      const devices = await Html5Qrcode.getCameras();
+      
+      if (devices && devices.length > 0) {
+        // Prefer back camera for mobile devices
+        const backCamera = devices.find(d => 
+          d.label.toLowerCase().includes("back") || 
+          d.label.toLowerCase().includes("rear") ||
+          d.label.toLowerCase().includes("environment")
+        );
+        
+        const cameraId = backCamera ? backCamera.id : devices[0].id;
+        
+        await scannerRef.current.start(
+          cameraId,
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0,
+          },
+          (decodedText) => {
+            processQRCode(decodedText);
+          },
+          () => {
+            // QR code not found - this fires continuously, ignore
+          }
+        );
+        
+        setScannerInitialized(true);
+      } else {
+        setCameraError("No cameras found on this device.");
+        setIsScanning(false);
+      }
+    } catch (err: unknown) {
+      console.error("Error starting QR scanner:", err);
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      
+      if (errorMessage.includes("Permission denied") || errorMessage.includes("NotAllowedError")) {
+        setCameraError("Camera permission denied. Please allow camera access and try again.");
+      } else if (errorMessage.includes("NotFoundError")) {
+        setCameraError("No camera found on this device. Try uploading a QR code image instead.");
+      } else {
+        setCameraError(`Failed to start camera: ${errorMessage}`);
+      }
+      setIsScanning(false);
+    }
+  }, [processQRCode]);
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      if (!scannerRef.current) {
+        scannerRef.current = new Html5Qrcode("qr-reader-file");
+      }
+
+      const result = await scannerRef.current.scanFile(file, true);
+      processQRCode(result);
+    } catch (err) {
+      console.error("Error scanning QR from file:", err);
+      setError("Could not read QR code from image. Please ensure the image contains a valid QR code.");
+    } finally {
+      setIsLoading(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  // Cleanup on unmount or mode change
+  useEffect(() => {
+    return () => {
+      if (scannerRef.current) {
+        stopScanner();
+      }
+    };
+  }, [stopScanner]);
+
+  // Start scanner when entering QR mode
+  useEffect(() => {
+    if (mode === "qr" && !scannerInitialized && !isScanning) {
+      // Small delay to ensure DOM is ready
+      const timer = setTimeout(() => {
+        startScanner();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [mode, scannerInitialized, isScanning, startScanner]);
+
+  const handleBackFromQR = async () => {
+    await stopScanner();
+    setMode("select");
+    setCameraError(null);
+    setError(null);
   };
 
   const handleLinkSubmit = (e: React.FormEvent) => {
@@ -36,7 +194,6 @@ export function PatientAccess({ onPatientLoaded }: PatientAccessProps) {
     setIsLoading(true);
     setError(null);
     
-    // Simulate link validation and patient lookup
     setTimeout(() => {
       setIsLoading(false);
       
@@ -59,7 +216,6 @@ export function PatientAccess({ onPatientLoaded }: PatientAccessProps) {
         }
       }
       
-      // If nothing matched, show error
       setError("Invalid patient link. Please check the link and try again.");
     }, 1500);
   };
@@ -86,64 +242,108 @@ export function PatientAccess({ onPatientLoaded }: PatientAccessProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {/* Simulated QR Scanner */}
-            <div className="relative aspect-square bg-muted rounded-lg overflow-hidden mb-6">
-              <div className="absolute inset-4 border-2 border-primary rounded-lg">
-                {/* Scanning animation */}
-                {isScanning && (
+            {/* Real QR Scanner Container */}
+            <div className="relative aspect-square bg-muted rounded-lg overflow-hidden mb-4">
+              {cameraError ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                  <CameraOff className="w-12 h-12 text-muted-foreground mb-3" />
+                  <p className="text-sm text-muted-foreground mb-4">{cameraError}</p>
+                </div>
+              ) : (
+                <>
+                  <div 
+                    id="qr-reader" 
+                    ref={scannerContainerRef}
+                    className="w-full h-full"
+                  />
+                  {!scannerInitialized && isScanning && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                      <div className="text-center">
+                        <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground">Starting camera...</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Hidden div for file scanning */}
+            <div id="qr-reader-file" style={{ display: 'none' }} />
+
+            {error && (
+              <div className="flex items-center gap-2 text-destructive text-sm mb-4 p-3 bg-destructive/10 rounded-lg">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="ml-auto h-6 w-6"
+                  onClick={() => setError(null)}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+
+            {/* File upload as fallback */}
+            <div className="mb-4">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="qr-file-input"
+                data-testid="input-qr-file"
+              />
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+                data-testid="button-upload-qr"
+              >
+                {isLoading ? (
                   <>
-                    <div className="absolute inset-0 bg-primary/5" />
-                    <div className="absolute left-0 right-0 h-0.5 bg-primary animate-scan-line" />
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload QR Code Image
                   </>
                 )}
-              </div>
-              
-              {/* Corner markers */}
-              <div className="absolute top-4 left-4 w-8 h-8 border-l-4 border-t-4 border-primary rounded-tl-lg" />
-              <div className="absolute top-4 right-4 w-8 h-8 border-r-4 border-t-4 border-primary rounded-tr-lg" />
-              <div className="absolute bottom-4 left-4 w-8 h-8 border-l-4 border-b-4 border-primary rounded-bl-lg" />
-              <div className="absolute bottom-4 right-4 w-8 h-8 border-r-4 border-b-4 border-primary rounded-br-lg" />
-              
-              {/* Camera simulation */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                {isScanning ? (
-                  <div className="text-center">
-                    <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">Scanning...</p>
-                  </div>
-                ) : (
-                  <QrCode className="w-24 h-24 text-muted-foreground/30" />
-                )}
-              </div>
+              </Button>
             </div>
 
             <div className="flex gap-3">
               <Button 
                 variant="outline" 
                 className="flex-1"
-                onClick={() => setMode("select")}
+                onClick={handleBackFromQR}
                 data-testid="button-back-to-select"
               >
                 Back
               </Button>
-              <Button 
-                className="flex-1"
-                onClick={handleQRScan}
-                disabled={isScanning}
-                data-testid="button-scan-qr"
-              >
-                {isScanning ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Scanning...
-                  </>
-                ) : (
-                  <>
-                    <Camera className="w-4 h-4 mr-2" />
-                    Scan QR Code
-                  </>
-                )}
-              </Button>
+              {cameraError && (
+                <Button 
+                  className="flex-1"
+                  onClick={startScanner}
+                  data-testid="button-retry-camera"
+                >
+                  <Camera className="w-4 h-4 mr-2" />
+                  Try Again
+                </Button>
+              )}
+            </div>
+
+            {/* Demo QR codes hint */}
+            <div className="mt-6 pt-4 border-t border-border">
+              <p className="text-xs text-muted-foreground text-center">
+                Demo: Scan a QR code containing "PAT001", "PAT002", etc., or "THRYVE:PAT001:..."
+              </p>
             </div>
           </CardContent>
         </Card>
