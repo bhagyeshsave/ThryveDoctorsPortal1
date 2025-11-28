@@ -1,0 +1,482 @@
+Thryve Doctor App - Complete Development Prompt
+App Overview
+Build a comprehensive Thryve application UI for doctors that allows them to access complete patient health information and manage prescriptions. The app should be built with React, TypeScript, and Tailwind CSS, featuring a modern, professional medical interface.
+
+Core Architecture
+Three Main Tabs (Always Visible, Sticky Navigation)
+Order: Patient Access → Prescriptions → Profile
+
+Tab 1: Patient Access 🔍
+Features:
+QR Code Scanner
+
+Camera-based QR code scanning interface
+Instant patient data retrieval upon successful scan
+Visual feedback for scanning process
+Mock QR scanning functionality with sample patient data
+Manual Link Input
+
+Alternative method to access patient data
+Text input field for patient portal links
+Validation and loading states
+Mock data retrieval for demo purposes
+Patient Dashboard (After Scanning/Input)
+Display comprehensive patient information with the following sections:
+
+Header Section:
+Patient photo/avatar
+Full name, age, gender
+Patient ID
+Blood type
+Last visit date
+Quick action button: "Write Prescription" (navigates to prescription writer with auto-filled patient data)
+Medical Information Sections:
+1. Vital Signs
+
+Blood Pressure
+Heart Rate
+Temperature
+Respiratory Rate
+Oxygen Saturation (SpO2)
+BMI
+Display with icons and color-coded indicators
+2. Current Medications
+
+Medication name
+Dosage
+Frequency
+Prescribing doctor
+Start date
+List view with medication icons
+3. Allergies
+
+Allergy name
+Severity level (Mild, Moderate, Severe)
+Color-coded severity badges
+Reaction description
+4. Medical Conditions
+
+Condition name
+Diagnosed date
+Status (Active, Managed, Resolved)
+Status badges with appropriate colors
+5. Lab Results with Filtering
+
+Filter Options: Past 3 Months | Past 6 Months | Past 1 Year
+Test name
+Result value
+Normal range
+Date performed
+Status indicators (Normal, High, Low)
+Color-coded results
+6. Immunizations
+
+Vaccine name
+Date administered
+Next due date (if applicable)
+Administering facility
+Batch number
+Timeline view
+7. Emergency Contacts
+
+Contact name
+Relationship
+Phone number
+Email
+Quick call/message buttons
+8. Wearables Data with Visualization
+
+Daily Activity:
+
+Steps count
+Active minutes
+Calories burned
+Line charts for trends
+Sleep Patterns:
+
+Sleep duration
+Sleep quality score
+Deep sleep / Light sleep breakdown
+Sleep chart visualization
+Heart Rate Monitoring:
+
+Resting heart rate
+Average heart rate
+Heart rate zones
+Time-series chart
+9. AI-Powered Health Summary
+
+Automatically generated based on available patient data
+Key health insights
+Risk factors identified
+Recommendations
+Recent changes or trends
+Displayed in an expandable card with AI sparkles icon
+Tab 2: Prescriptions 📋
+Two Main Sections:
+A. Prescription History
+Features:
+
+View all past prescriptions
+Search functionality (by patient name, prescription ID, date)
+Filter options (All, This Week, This Month, This Year)
+Each prescription card shows:
+Patient name and ID
+Prescription ID
+Date issued
+Number of medications
+"View Details" button
+Detailed View Modal:
+
+Complete prescription information
+Doctor details (name, registration, hospital, contact)
+Patient details
+Diagnosis and symptoms
+Medication list with full details
+Lab tests recommended
+Follow-up date
+Additional notes
+Digital signature
+Close button
+B. Write New Prescription
+Auto-Fill Capability:
+
+When accessed from Patient Dashboard, auto-fills:
+Patient name
+Patient age
+Patient gender
+Patient ID
+Doctor information (from profile)
+Form Sections:
+
+1. Doctor Information (Pre-filled from profile)
+
+Doctor Name
+Hospital Name
+Registration Number
+Specialization
+Contact Number
+2. Patient Information
+
+Patient Name
+Age
+Gender
+Patient ID
+3. Clinical Information
+
+Diagnosis (required)
+Symptoms
+Both with AI-generated indicators when using voice input
+4. Medications Section (Dynamic)
+
+Add multiple medications
+For each medication:
+Medicine name
+Dosage
+Frequency
+Duration
+Special instructions
+Add/Remove medication buttons
+Visual indicators for AI-generated medications
+5. Additional Information
+
+Lab tests recommended
+Follow-up date (date picker)
+Additional notes/instructions
+AI-generated indicators where applicable
+6. Voice Input Feature 🎤
+
+Prominent "Voice Input" button with purple gradient
+Voice recording modal with:
+Animated microphone button
+Recording timer
+Live transcription display
+AI processing animation with sparkles
+Tips for better voice input
+Voice Input Workflow:
+
+Click "Voice Input" button
+Record prescription details by speaking naturally
+AI processes voice and generates structured data
+Auto-fills all relevant fields:
+Diagnosis
+Symptoms
+Medications with complete details
+Additional notes
+Calculates follow-up date
+Shows AI-generated badges on populated fields
+Purple highlighting on AI-generated fields
+Full transcript available in expandable section
+All fields remain fully editable
+AI-Generated Field Indicators:
+
+Purple border and background on AI-filled fields
+"AI Generated" badges with wand icon
+Option to dismiss AI notification
+Transcript view
+7. Prescription Generation Flow
+
+"Generate Prescription" button
+Preview modal showing formatted prescription
+Professional prescription layout with:
+Hospital header
+Doctor credentials
+Patient information
+Rx symbol
+Medication table
+Notes and instructions
+Digital signature section
+"Confirm & Upload" button
+Success notification with upload to patient's Thryve portal
+Tab 3: Profile 👤
+Doctor Profile Management
+Profile Information Display:
+
+Profile photo/avatar
+Doctor name
+Specialization
+Registration number
+Hospital/Clinic name
+Contact number
+Email
+Years of experience
+Qualifications
+Edit profile button
+Editable Fields:
+
+All information should be editable
+Save changes functionality
+Cancel option
+Validation for required fields
+Settings Section:
+
+Notification preferences
+Digital signature management
+Language preferences
+Theme options (if applicable)
+Technical Requirements
+UI/UX Design:
+Color Scheme:
+
+Primary: Indigo/Purple gradient (#6366f1 to #8b5cf6)
+Success: Green (#10b981)
+Warning: Amber (#f59e0b)
+Danger: Red (#ef4444)
+Purple for AI features (#a855f7)
+Typography:
+
+Clean, readable medical-grade fonts
+Clear hierarchy
+Proper spacing
+Icons:
+
+Use Lucide React icons throughout
+Consistent icon sizing
+Meaningful icons for medical data
+Layout:
+
+Responsive design (desktop and tablet optimized)
+Sticky navigation tabs
+Smooth transitions
+Card-based layouts
+Proper spacing and padding
+Components to Create:
+App.tsx - Main app with tab navigation
+PatientAccess.tsx - QR scanner and manual input
+QRScanner.tsx - QR scanning interface
+LinkInput.tsx - Manual link input
+PatientDashboard.tsx - Complete patient data display
+PrescriptionHistory.tsx - Prescription history view
+PrescriptionWriter.tsx - Prescription writing form
+VoiceInput.tsx - Voice recording and AI processing
+DoctorProfile.tsx - Profile management
+Data Structures:
+Patient Data:
+
+interface Patient {
+  id: string;
+  name: string;
+  age: number;
+  gender: string;
+  bloodType: string;
+  photo: string;
+  lastVisit: string;
+  vitalSigns: VitalSigns;
+  medications: Medication[];
+  allergies: Allergy[];
+  conditions: MedicalCondition[];
+  labResults: LabResult[];
+  immunizations: Immunization[];
+  emergencyContacts: EmergencyContact[];
+  wearablesData: WearablesData;
+  aiHealthSummary: string;
+}
+Prescription Data:
+
+interface Prescription {
+  id: string;
+  doctor: DoctorInfo;
+  patient: PatientInfo;
+  date: string;
+  diagnosis: string;
+  symptoms: string;
+  medications: PrescriptionMedication[];
+  labTests: string;
+  followUpDate: string;
+  additionalNotes: string;
+  digitalSignature: string;
+}
+Key Features:
+Mock Data:
+
+Include comprehensive sample patient data
+Multiple prescription examples
+Realistic medical information
+State Management:
+
+Tab navigation state
+Patient data state
+Prescription form state
+Voice input state
+AI-generated flags
+Navigation Flow:
+
+Seamless tab switching
+Patient Dashboard → Write Prescription flow
+Clear back navigation
+State preservation
+Visual Feedback:
+
+Loading states
+Success/error notifications
+Hover effects
+Active states
+Color-coded medical indicators
+Charts and Visualizations:
+
+Use Recharts library for wearables data
+Line charts for activity trends
+Area charts for sleep patterns
+Responsive chart sizing
+AI Integration Display:
+
+AI health summary generation
+Voice-to-text simulation
+AI prescription field population
+Visual AI indicators (sparkles, purple theme)
+Editable AI suggestions
+Professional Medical UI:
+
+HIPAA-compliant appearance
+Professional prescription format
+Clear medical terminology
+Proper medical symbols (Rx)
+Digital signature display
+User Workflows
+Workflow 1: Access Patient & Write Prescription
+Doctor opens app (lands on Patient Access tab)
+Scans patient QR code or enters link
+Views comprehensive patient dashboard
+Clicks "Write Prescription" button
+Patient and doctor info auto-filled
+Uses voice input to quickly add prescription details
+Reviews and edits AI-generated fields
+Generates preview
+Confirms and uploads to patient portal
+Workflow 2: View Prescription History
+Navigate to Prescriptions tab
+Browse or search for past prescriptions
+Click to view detailed prescription
+See complete prescription information
+Workflow 3: Write Prescription from Scratch
+Navigate to Prescriptions tab
+Click "Write New Prescription"
+Manually fill in patient information
+Add prescription details (with or without voice)
+Generate and upload
+Workflow 4: Update Doctor Profile
+Navigate to Profile tab
+Click edit profile
+Update information
+Save changes
+Special Considerations
+Voice Input:
+
+Simulate realistic voice-to-text conversion
+AI processing animation
+Show transcript
+Structure unstructured voice input into form fields
+Lab Results Filtering:
+
+Implement date-based filtering
+Maintain filter state
+Update results dynamically
+Wearables Data:
+
+Multiple data sources (steps, sleep, heart rate)
+Time-series visualizations
+Daily/weekly/monthly views
+AI Health Summary:
+
+Generate comprehensive summary from patient data
+Highlight key insights
+Show trends and risk factors
+Prescription Format:
+
+Professional medical prescription layout
+Include all necessary legal elements
+Digital signature representation
+Printable format appearance
+Technology Stack
+Framework: React with TypeScript
+Styling: Tailwind CSS
+Icons: Lucide React
+Charts: Recharts
+Components: Custom components + ShadCN UI (if needed)
+Date Handling: Native JavaScript Date
+State Management: React useState/useEffect
+Deliverables
+Fully functional three-tab application
+All components properly structured
+Mock data for demonstration
+Responsive design
+Smooth animations and transitions
+Professional medical-grade UI
+Voice input with AI integration
+Complete prescription writing workflow
+Comprehensive patient data display
+Working search and filter functionality
+Success Criteria
+App loads with Patient Access tab active
+QR scanning successfully loads patient data
+Patient dashboard displays all 9 sections correctly
+Lab results filtering works properly
+Wearables data visualizations render correctly
+Voice input records and populates prescription fields
+AI-generated fields are clearly marked and editable
+Prescription preview shows formatted prescription
+All three tabs are always visible and functional
+Navigation between tabs works seamlessly
+Auto-fill from patient dashboard to prescription writer works
+Professional, medical-grade appearance throughout
+Sample Data Requirements
+Include mock data for:
+
+3-5 sample patients with complete profiles
+10+ prescription history entries
+Realistic vital signs and lab results
+Wearables data for past 30 days
+Doctor profile with credentials
+AI-generated health summaries
+Multiple medications, allergies, conditions
+Emergency contacts
+Immunization records
+Additional Notes
+App is for demonstration/prototype purposes
+All data should be mock/sample data
+Focus on UI/UX excellence
+Ensure medical terminology accuracy
+Professional color coding for medical indicators
+Clear visual hierarchy
+Accessible design principles
+Fast loading and smooth interactions
