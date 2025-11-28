@@ -13,7 +13,9 @@ import {
   Building2,
   Phone,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Printer,
+  Download
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +30,7 @@ import { VoiceInput } from "./VoiceInput";
 import { mockDoctor } from "@/lib/mockData";
 import type { Patient, PrescriptionMedication } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { printPrescription, downloadPrescriptionPDF } from "@/lib/pdfGenerator";
 
 interface PrescriptionWriterProps {
   patient?: Patient | null;
@@ -195,6 +198,36 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
       setShowSuccess(false);
       onSuccess();
     }, 2000);
+  };
+
+  const getPrescriptionData = () => ({
+    patientName,
+    patientAge,
+    patientGender,
+    patientId,
+    diagnosis,
+    symptoms,
+    medications: medications.filter(m => m.medicineName),
+    labTests,
+    followUpDate,
+    additionalNotes,
+    doctor: mockDoctor,
+  });
+
+  const handlePrint = () => {
+    printPrescription(getPrescriptionData());
+    toast({
+      title: "Print dialog opened",
+      description: "Use your browser's print dialog to print or save as PDF.",
+    });
+  };
+
+  const handleDownloadPDF = () => {
+    downloadPrescriptionPDF(getPrescriptionData());
+    toast({
+      title: "PDF export started",
+      description: "Choose 'Save as PDF' in the print dialog to download.",
+    });
   };
 
   const AiFieldWrapper = ({ 
@@ -687,14 +720,34 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
             </div>
           </ScrollArea>
 
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setShowPreview(false)}>
-              Edit
-            </Button>
-            <Button onClick={handleConfirmUpload} data-testid="button-confirm-upload">
-              <Check className="w-4 h-4 mr-2" />
-              Confirm & Upload
-            </Button>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Button 
+                variant="outline" 
+                onClick={handlePrint}
+                data-testid="button-print-prescription"
+              >
+                <Printer className="w-4 h-4 mr-2" />
+                Print
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={handleDownloadPDF}
+                data-testid="button-download-pdf"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Save PDF
+              </Button>
+            </div>
+            <div className="flex gap-2 w-full sm:w-auto sm:ml-auto">
+              <Button variant="outline" onClick={() => setShowPreview(false)}>
+                Edit
+              </Button>
+              <Button onClick={handleConfirmUpload} data-testid="button-confirm-upload">
+                <Check className="w-4 h-4 mr-2" />
+                Confirm & Upload
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
