@@ -81,6 +81,28 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        medical: {
+          success: "rgb(16 185 129)",
+          warning: "rgb(245 158 11)",
+          danger: "rgb(239 68 68)",
+          info: "rgb(59 130 246)",
+          ai: "rgb(168 85 247)",
+        },
+        severity: {
+          mild: "rgb(34 197 94)",
+          moderate: "rgb(245 158 11)",
+          severe: "rgb(239 68 68)",
+        },
+        labStatus: {
+          normal: "rgb(16 185 129)",
+          high: "rgb(239 68 68)",
+          low: "rgb(245 158 11)",
+        },
+        conditionStatus: {
+          active: "rgb(239 68 68)",
+          managed: "rgb(59 130 246)",
+          resolved: "rgb(16 185 129)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
@@ -96,10 +118,25 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "pulse-ring": {
+          "0%": { transform: "scale(0.8)", opacity: "1" },
+          "100%": { transform: "scale(2)", opacity: "0" },
+        },
+        "sparkle": {
+          "0%, 100%": { opacity: "1", transform: "scale(1)" },
+          "50%": { opacity: "0.5", transform: "scale(0.8)" },
+        },
+        "scan-line": {
+          "0%": { top: "0%" },
+          "100%": { top: "100%" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "pulse-ring": "pulse-ring 1.5s ease-out infinite",
+        "sparkle": "sparkle 1s ease-in-out infinite",
+        "scan-line": "scan-line 2s linear infinite",
       },
     },
   },
