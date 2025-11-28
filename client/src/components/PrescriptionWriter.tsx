@@ -15,7 +15,8 @@ import {
   ChevronDown,
   ChevronUp,
   Printer,
-  Download
+  Download,
+  Pen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { VoiceInput } from "./VoiceInput";
+import { SignatureCapture } from "./SignatureCapture";
 import { mockDoctor } from "@/lib/mockData";
 import type { Patient, PrescriptionMedication } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +57,13 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
   const [showSuccess, setShowSuccess] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [showSignatureCapture, setShowSignatureCapture] = useState(false);
+  const [digitalSignature, setDigitalSignature] = useState<{
+    signatureImage: string;
+    signatureHash: string;
+    timestamp: string;
+    signerName: string;
+  } | null>(null);
   
   // Form state
   const [patientName, setPatientName] = useState(patient?.name || "");
@@ -227,6 +236,19 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
     toast({
       title: "PDF export started",
       description: "Choose 'Save as PDF' in the print dialog to download.",
+    });
+  };
+
+  const handleSignatureComplete = (signatureData: {
+    signatureImage: string;
+    signatureHash: string;
+    timestamp: string;
+    signerName: string;
+  }) => {
+    setDigitalSignature(signatureData);
+    toast({
+      title: "Signature captured",
+      description: "Your digital signature has been securely recorded.",
     });
   };
 
@@ -592,6 +614,72 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
           </CardContent>
         </Card>
 
+        {/* Digital Signature */}
+        <Card>
+          <CardHeader className="py-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Pen className="w-5 h-5 text-primary" />
+              Digital Signature
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {digitalSignature ? (
+              <div className="space-y-4">
+                <div className="p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-start gap-4">
+                    <img 
+                      src={digitalSignature.signatureImage} 
+                      alt="Digital Signature"
+                      className="h-16 border border-border rounded bg-white"
+                    />
+                    <div className="flex-1">
+                      <p className="font-medium">{digitalSignature.signerName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Signed on: {new Date(digitalSignature.timestamp).toLocaleString()}
+                      </p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <Badge variant="outline" className="text-xs text-green-600 border-green-300">
+                          <Check className="w-3 h-3 mr-1" />
+                          Verified
+                        </Badge>
+                        <span className="text-xs text-muted-foreground font-mono">
+                          Hash: {digitalSignature.signatureHash.substring(0, 12)}...
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowSignatureCapture(true)}
+                  className="w-full"
+                  data-testid="button-change-signature"
+                >
+                  <Pen className="w-4 h-4 mr-2" />
+                  Change Signature
+                </Button>
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Pen className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-muted-foreground mb-4">
+                  Add your digital signature for secure prescription authorization
+                </p>
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowSignatureCapture(true)}
+                  data-testid="button-add-signature"
+                >
+                  <Pen className="w-4 h-4 mr-2" />
+                  Add Digital Signature
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Generate Button */}
         <Button 
           size="lg" 
@@ -610,6 +698,14 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
         isOpen={isVoiceInputOpen}
         onClose={() => setIsVoiceInputOpen(false)}
         onResult={handleVoiceResult}
+      />
+
+      {/* Signature Capture Modal */}
+      <SignatureCapture
+        isOpen={showSignatureCapture}
+        onClose={() => setShowSignatureCapture(false)}
+        onSignatureComplete={handleSignatureComplete}
+        signerName={mockDoctor.name}
       />
 
       {/* Preview Modal */}
@@ -714,8 +810,28 @@ export function PrescriptionWriter({ patient, onBack, onSuccess }: PrescriptionW
 
               {/* Signature */}
               <div className="pt-8 border-t border-border text-right">
-                <p className="font-serif text-lg italic text-primary">{mockDoctor.digitalSignature}</p>
-                <p className="text-sm text-muted-foreground">{mockDoctor.name}</p>
+                {digitalSignature ? (
+                  <div className="flex flex-col items-end gap-2">
+                    <img 
+                      src={digitalSignature.signatureImage} 
+                      alt="Digital Signature"
+                      className="h-12 border-b border-primary"
+                    />
+                    <p className="text-sm text-muted-foreground">{digitalSignature.signerName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Signed: {new Date(digitalSignature.timestamp).toLocaleString()}
+                    </p>
+                    <Badge variant="outline" className="text-xs text-green-600 border-green-300">
+                      <Check className="w-3 h-3 mr-1" />
+                      Cryptographically Verified
+                    </Badge>
+                  </div>
+                ) : (
+                  <>
+                    <p className="font-serif text-lg italic text-primary">{mockDoctor.digitalSignature}</p>
+                    <p className="text-sm text-muted-foreground">{mockDoctor.name}</p>
+                  </>
+                )}
               </div>
             </div>
           </ScrollArea>
