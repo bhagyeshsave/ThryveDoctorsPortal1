@@ -167,10 +167,12 @@ export function PatientDashboard({ patient, onBack, onWritePrescription }: Patie
                     <Droplets className="w-3 h-3 mr-1" />
                     {patient.bloodGroup}
                   </Badge>
-                  <span className="text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4 inline mr-1" />
-                    Last visit: {new Date(patient.lastVisit).toLocaleDateString()}
-                  </span>
+                  {patient.lastVisit && (
+                    <span className="text-sm text-muted-foreground">
+                      <Calendar className="w-4 h-4 inline mr-1" />
+                      Last visit: {new Date(patient.lastVisit).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </span>
+                  )}
                 </div>
               </div>
               
@@ -191,10 +193,18 @@ export function PatientDashboard({ patient, onBack, onWritePrescription }: Patie
       {/* Vital Signs */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Activity className="w-5 h-5 text-primary" />
-            Vital Signs
-          </CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Activity className="w-5 h-5 text-primary" />
+              Vital Signs
+            </CardTitle>
+            {patient.vitalSigns.measurementDate && (
+              <span className="text-sm text-muted-foreground flex items-center gap-1">
+                <Calendar className="w-4 h-4" />
+                Measured: {new Date(patient.vitalSigns.measurementDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              </span>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">

@@ -29,6 +29,7 @@ export interface VitalSigns {
   weight?: number;
   height?: number;
   bmi: number;
+  measurementDate: string;
 }
 
 // Medication

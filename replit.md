@@ -62,14 +62,21 @@ Preferred communication style: Simple, everyday language.
 ### Data Models
 
 **Core Entities:**
-- **Patient**: Demographics, vital signs, medications, allergies, medical conditions, lab results, immunizations
-- **VitalSigns**: Blood pressure, heart rate, temperature, respiratory rate, oxygen saturation, BMI
+- **Patient**: Demographics, vital signs, medications, allergies, medical conditions, lab results, immunizations, wearables data, AI health summary
+- **VitalSigns**: Blood pressure, heart rate, temperature, respiratory rate, oxygen saturation, BMI, measurementDate (temporal tracking)
 - **Medication**: Name, dosage, frequency, prescribing doctor, start date
 - **Allergy**: Name, severity (Mild/Moderate/Severe), reaction details
 - **MedicalCondition**: Name, diagnosed date, status (Active/Managed/Resolved)
-- **LabResult**: Test name, result value, normal range, date, status (Normal/High/Low)
-- **Prescription**: Patient info, medications list, diagnosis, lab tests, follow-up date
+- **LabResult**: Test name, result value, normal range, date, status (Normal/High/Low) - includes comprehensive historical data spanning 3, 6, and 12 months for all patients
+- **WearablesData**: Daily activity (steps, calories, active minutes), sleep patterns, heart rate monitoring - 14 days of historical data
+- **Prescription**: Patient info, medications list, diagnosis, lab tests, follow-up date, digital signature with SHA-256 hash
 - **DoctorInfo**: Name, specialization, credentials, hospital affiliation, contact details
+
+**Temporal Data Tracking:**
+- Vital signs display measurement date in PatientDashboard header
+- Lab results span multiple time periods (recent/3 months/6 months/12 months)
+- Wearables data includes 14 days of activity, sleep, and heart rate history
+- All mock data uses realistic November 2025 dates
 
 ### Build & Deployment
 
